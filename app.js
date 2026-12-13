@@ -132,7 +132,7 @@ document.addEventListener('keydown',e=>{if(e.repeat||dialog.open||e.ctrlKey||e.m
  if(e.key==='1')choose('hatch');if(e.key==='2')choose('bench');if(e.key==='3')choose('rack');
 });
 render();
-import('./scene.js?v=3').then(({launchScene})=>{
+import('./scene.js?v=4').then(({launchScene})=>{
  const game=launchScene($('#viewport'),{onHit:id=>{
    if(Object.hasOwn(storage,id)){choose('rack');if(s.arrived[s.active])send('place',id);}
    else if(id==='bell'||id==='spoon'){send('select',id);send('inspect');}

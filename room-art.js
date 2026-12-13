@@ -75,9 +75,9 @@ export function warmRoomEnvironment(renderer){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color().setRGB(...v),side:T.DoubleSide,toneMapped:false}));
   m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m);
  };
- card(-1.85,2.2,1.35,1.9,1.35,[3.8,2.18,1.02]);
+ card(-1.85,2.2,1.35,1.9,1.35,[2.65,1.28,.49]);
  card(0,1.6,-3.1,4.2,2.3,[.27,.49,.85]);
- card(1.2,2.7,.7,1.6,.42,[.88,.87,.69]);
+ card(1.2,2.7,.7,1.6,.42,[.63,.58,.47]);
  card(0,-3.3,0,6,6,[.21,.13,.078]);
  const gen=new T.PMREMGenerator(renderer);
  try{return gen.fromScene(room,.075,.12,16,{size:128}).texture;}

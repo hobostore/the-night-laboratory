@@ -1,22 +1,23 @@
 import * as T from './three.module.min.js';
-import {createFinish,warmRoomEnvironment,roundBlock} from './room-art.js?v=3';
+import {createFinish,warmRoomEnvironment,roundBlock} from './room-art.js?v=4';
+import {look,pageSpread} from './bench-look.mjs';
 export function launchScene(host,{onHit,onDrop,getView,getGame,weather,onWeather}) {
  const sc=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.05,42);
  const r=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  const desktop=matchMedia('(pointer: fine)').matches;
- r.setPixelRatio(Math.min(devicePixelRatio,desktop?1.6:1.45));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.19;
+ r.setPixelRatio(Math.min(devicePixelRatio,desktop?1.6:1.45));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=look.exposure;
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
  r.domElement.setAttribute('aria-label','3D receivals desk');host.prepend(r.domElement);
  sc.background=new T.Color(0x121920);sc.fog=new T.FogExp2(0x16222d,.040);
- sc.add(new T.HemisphereLight(0xa4bbc8,0x4b3226,1.18));
- try{sc.environment=warmRoomEnvironment(r);sc.environmentIntensity=.6;}catch(e){console.warn('Room reflection cache unavailable:',e);}
- const warm=new T.SpotLight(0xffc585,67,8,.80,.68,2);warm.position.set(-1.58,2.62,.10);
- warm.target.position.set(-.37,1.57,.30);sc.add(warm,warm.target);
+ sc.add(new T.HemisphereLight(0x9dabb5,0x4b3226,1.02));
+ try{sc.environment=warmRoomEnvironment(r);sc.environmentIntensity=.49;}catch(e){console.warn('Room reflection cache unavailable:',e);}
+ const warm=new T.SpotLight(look.keyColour,look.keyPower,8,.78,.57,2);warm.position.set(-1.58,2.62,.10);
+ warm.target.position.set(-.54,1.57,.26);sc.add(warm,warm.target);
  warm.castShadow=true;warm.shadow.mapSize.set(desktop?2048:1024,desktop?2048:1024);
  warm.shadow.camera.near=.24;warm.shadow.camera.far=5;warm.shadow.bias=-.00026;warm.shadow.normalBias=.016;
- const fill=new T.DirectionalLight(0xfde0bb,.43);fill.position.set(-3,4,3);sc.add(fill);
- const spill=new T.PointLight(0xd99460,5.6,5,1.8);spill.position.set(-1.40,2.43,.65);sc.add(spill);
- const rim=new T.PointLight(0x9fbcd9,12,6,1.7);rim.position.set(.2,2.92,-1.47);sc.add(rim);
+ const fill=new T.DirectionalLight(0xf3c999,.29);fill.position.set(-3,4,3);sc.add(fill);
+ const spill=new T.PointLight(0xce8148,3.6,5,1.8);spill.position.set(-1.40,2.43,.65);sc.add(spill);
+ const rim=new T.PointLight(0x95b6d9,10,6,1.7);rim.position.set(.2,2.92,-1.47);sc.add(rim);
  const cool=new T.PointLight(0x7ebcff,30,23,1.55);cool.position.set(.75,3.35,-6.4);sc.add(cool);
  const back=new T.PointLight(0x94bac9,28,22,1.5);back.position.set(-.2,3.1,-12);sc.add(back);
  const rng=(seed)=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}; const rand=rng(564);
@@ -26,7 +27,7 @@ export function launchScene(host,{onHit,onDrop,getView,getGame,weather,onWeather
  wetFloor=createFinish('concrete',texture,51),bakelite=createFinish('rubber',texture,71);
  const mat=(color,roughness=.65,metalness=.03,finish,bumpScale=.024)=>new T.MeshStandardMaterial({color,roughness,metalness,bumpScale,...(finish??{})});
  const m={
-  desk:mat(0xffe1bf,.96,.01,oak,.023),crate:mat(0xb98c60,1,0,oak,.035),
+  desk:mat(0xd3b093,.92,.01,oak,.024),crate:mat(0xb98c60,1,0,oak,.035),
   frame:mat(0x938475,1,.44,iron,.014),wall:mat(0x92a6a1,1,.08,iron,.06),rack:mat(0x778783,1,.35,iron,.01),dark:mat(0x20272a,.77),
   chrome:mat(0xbeb9aa,.29,.88),brass:mat(0xe4bb7d,.92,.81,hatchFinish,.010),gold:mat(0xffd998,.83,.83,hatchFinish,.007),
   paper:mat(0xf4d8a8,.91),black:mat(0x7f7972,1,.09,bakelite,.009),enamel:mat(0xfcead2,1,.05,ceramic,.015),
@@ -36,7 +37,7 @@ export function launchScene(host,{onHit,onDrop,getView,getGame,weather,onWeather
  const slots={},hits=[], props={}; const V=(x,y,z)=>new T.Vector3(x,y,z); const add=(geo,ma,x,y,z,parent=sc)=>{const o=new T.Mesh(geo,ma);o.position.set(x,y,z);parent.add(o);return o;};
  const box=(x,y,z,w,h,d,ma,parent)=>add(new T.BoxGeometry(w,h,d),ma,x,y,z,parent);
  const bevel=(x,y,z,w,h,d,ma,parent,radius=.024)=>add(roundBlock(w,h,d,radius),ma,x,y,z,parent);
- const shaded=o=>{o.traverse(q=>{if(q.isMesh&&q.material.isMeshStandardMaterial){q.castShadow=true;q.receiveShadow=true;}});return o;};
+ const shaded=o=>{o.traverse(q=>{if(q.isMesh&&(Array.isArray(q.material)?q.material.some(m=>m.isMeshStandardMaterial):q.material.isMeshStandardMaterial)){q.castShadow=true;q.receiveShadow=true;}});return o;};
  const cyl=(x,y,z,rt,rb,h,ma,parent,n=24)=>add(new T.CylinderGeometry(rt,rb,h,n),ma,x,y,z,parent);
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);sc.add(g);return g;};
  const tagmat=(a,bg='#d4bd93',fg='#2f281e')=>new T.MeshBasicMaterial({map:texture((g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='#1d160d2b';g.lineWidth=3;g.strokeRect(6,6,w-12,h-12);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='700 58px monospace';g.fillText(a,w/2,h/2);},512,128)});
@@ -135,19 +136,35 @@ export function launchScene(host,{onHit,onDrop,getView,getGame,weather,onWeather
  cyl(.10,.074,.15,.07,.075,.026,m.dark,lamp);
  const bend=new T.CatmullRomCurve3([V(0,.06,0),V(-.10,.37,0),V(-.10,.89,-.08),V(.10,1.17,-.25),V(.38,1.18,-.42)]);
  add(new T.TubeGeometry(bend,22,.034,8,false),m.gold,0,0,0,lamp);
- const shade=cyl(.41,1.15,-.44,.125,.28,.24,m.brass,lamp);shade.rotation.z=-.22;
- cyl(.40,1.025,-.44,.256,.257,.021,new T.MeshBasicMaterial({color:0xffd292}),lamp);
+ const hood=new T.Group();hood.position.set(.41,1.14,-.43);hood.rotation.z=.28;hood.rotation.x=-.19;lamp.add(hood);
+ add(new T.LatheGeometry([new T.Vector2(.294,-.114),new T.Vector2(.307,-.105),new T.Vector2(.296,-.079),new T.Vector2(.269,-.006),new T.Vector2(.223,.072),new T.Vector2(.155,.118),new T.Vector2(.083,.134),new T.Vector2(.055,.161)],40),m.brass,0,0,0,hood);
+ const diffuser=cyl(0,-.098,0,.283,.284,.008,new T.MeshBasicMaterial({color:0xe99443}),hood);
+ cyl(0,.157,0,.065,.071,.072,m.gold,hood);
  for(let i=0;i<26;i++){const t=i/26,pos=bend.getPoint(t),ring=add(new T.TorusGeometry(.035,.004,4,10),m.brass,pos.x,pos.y,pos.z,lamp);ring.quaternion.setFromUnitVectors(V(0,0,1),bend.getTangent(t));}
  const cord=new T.CatmullRomCurve3([V(-2.08,1.605,.72),V(-2.60,1.608,.81),V(-2.76,1.605,.49),V(-3.15,1.57,.25),V(-3.48,1.21,-.05)]);
  add(new T.TubeGeometry(cord,22,.012,7,false),m.black,0,0,0);
  function mug(x,z){const o=group(x,1.59,z);cyl(0,.12,0,.106,.091,.24,m.paper,o);cyl(0,.238,0,.09,.09,.007,m.dark,o);let t=add(new T.TorusGeometry(.065,.012,8,21),m.enamel,.117,.125,0,o);return o;}
  mug(-2.42,.20);mug(-1.98,-.75);
- const book=group(-1.02,1.60,1.0);book.rotation.y=-.15;
- bevel(0,0,0,.91,.038,.63,m.crate,book,.009);bevel(0,.023,0,.877,.022,.60,m.paper,book,.007);
- const page=texture((g,w,h)=>{g.fillStyle='#d7ba89';g.fillRect(0,0,w,h);g.strokeStyle='#84695066';
- for(let y=30;y<h;y+=26){g.beginPath();g.moveTo(15,y);g.lineTo(w-15,y);g.stroke();}g.fillStyle='#5c462f';g.font='italic 24px Georgia';g.fillText('HANDOVER',42,56);g.fillText('Check the cold cabinet.',185,145);},512,256);
- const pg=add(new T.PlaneGeometry(.85,.57),new T.MeshBasicMaterial({map:page}),0,.034,0,book);pg.rotation.x=-Math.PI/2;
- box(0,.032,0,.009,.007,.58,m.crate,book);hotspot(book,'notebook');
+ const book=group(-.99,1.603,1.11);book.rotation.y=-.16;
+ bevel(0,0,0,.91,.038,.63,m.crate,book,.009);
+ const pg=pageSpread;
+ const paperSide=mat(0xcaad78,.92);
+ for(const side of [-1,1]){
+  const page=texture((g,w,h)=>{
+   const fill=g.createLinearGradient(0,0,w,0);fill.addColorStop(0,side===-1?'#e6ca98':'#ba985f');fill.addColorStop(.14,'#e2c495');fill.addColorStop(.88,'#dcca9c');fill.addColorStop(1,side===-1?'#b49a71':'#e0c294');g.fillStyle=fill;g.fillRect(0,0,w,h);
+   g.strokeStyle='#705b3e40';g.lineWidth=1.1;
+   for(let y=46;y<h-10;y+=23){g.beginPath();g.moveTo(18,y);g.lineTo(w-16,y);g.stroke();}
+   g.fillStyle='#6b5435';g.font='italic 22px Georgia';
+   if(side===1){g.fillText('Handover observations',24,31);g.fillText('• Check the cold cabinet.',27,87);g.fillText('• Leaving the desk lamp on.',28,113);}
+   else{g.fillText('Office of Residual Conditions',23,31);g.fillText('Bay 2     /     Night shift',24,82);}
+   g.fillStyle='#694b3930';g.beginPath();g.ellipse(side===1?w-29:34,h-26,8,3,-.3,0,Math.PI*2);g.fill();
+  },340,420);
+  const top=mat(0xffeed3,.94,0,{map:page});
+  box(side*pg.centreX,pg.centreY,0,pg.width,pg.thickness,pg.depth,[paperSide,paperSide,top,paperSide,paperSide,paperSide],book);
+ }
+ box(0,.037,0,.010,.017,.58,m.crate,book);
+ const clip=add(new T.TorusGeometry(.035,.0038,8,20),m.chrome,.302,.048,-.245,book);clip.rotation.x=-Math.PI/2;clip.scale.set(.61,1.08,1);
+ hotspot(book,'notebook');
  const hi=group(1.55,1.60,.43);hi.rotation.y=-.21;
  bevel(.11,.167,-.03,.48,.31,.36,m.black,hi,.037);bevel(.11,.188,-.211,.32,.24,.058,m.dark,hi,.015);
  bevel(.095,.334,-.021,.29,.062,.125,m.black,hi,.017);
@@ -192,7 +209,7 @@ export function launchScene(host,{onHit,onDrop,getView,getGame,weather,onWeather
  rainGeom.setAttribute('position',new T.BufferAttribute(rainArr,3));const rainMat=new T.LineBasicMaterial({color:0xa4c8de,opacity:.25,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
  const rainLine=new T.LineSegments(rainGeom,rainMat);rainLine.frustumCulled=false;sc.add(rainLine);
  const views={
-   bench:{p:V(.06,2.74,3.58),t:V(.05,1.94,-.43),f:48},
+   bench:{p:V(.06,2.65,3.25),t:V(.05,2.07,-.47),f:53},
    hatch:{p:V(-.53,2.69,2.93),t:V(-1.44,2.01,-.99),f:46},
    rack:{p:V(.83,2.73,2.91),t:V(2.53,2.41,-1.06),f:45}
  };
@@ -224,7 +241,7 @@ export function launchScene(host,{onHit,onDrop,getView,getGame,weather,onWeather
      wx={...mode[Math.floor(rand()*mode.length)],close:rand()<.38};
      next=phase+9+rand()*19;onWeather(wx);if(wx.thunder)light=wx.close?1:.42;
    }
-   light*=Math.exp(-dt*8);cool.intensity=30+light*42;
+   light*=Math.exp(-dt*8);cool.intensity=30+light*look.closeFlashGain;
    const rs=weather()?wx.rain:0;
    rainLine.visible=rs>0;rainGeom.setDrawRange(0,Math.floor(stream.length*rs)*2);
    for(let i=0;i<stream.length*rs;i++){const p=stream[i];p.y-=p.v*dt;if(p.y<1.83)p.y=4.67;const j=i*6;rainArr[j]=p.x;rainArr[j+1]=p.y;rainArr[j+2]=p.z;rainArr[j+3]=p.x-.022;rainArr[j+4]=p.y+.09+p.v*.017;rainArr[j+5]=p.z;}
