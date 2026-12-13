@@ -3,7 +3,7 @@ A two-shift preview of a first-person mystery at the Office of Residual Conditio
 
 [Play the preview](https://hobostore.github.io/the-night-laboratory/)
 
-Open the crate, test what comes out of it, record your own observations, and choose a shelf. There is no deadline. Some consequences don't appear until the next shift. Turn on sound for the full experience. The Hi8 captures discrete frames and sound cues in this prototype, not continuous video. Progress stays in this browser. When WebGL 2 isn't available, the illustrated bench and all desk controls remain usable.
+Open the crate, test what comes out of it, record your own observations, and choose a shelf. There is no deadline. Some consequences don't appear until the next shift. Turn on sound for the full experience. The Hi8 captures discrete frames and sound cues in this prototype, not continuous video. Tests draft observations automatically. Keep the useful ones in the notebook before ending the shift. Progress stays in this browser. When WebGL 2 isn't available, the illustrated bench and all desk controls remain usable.
 
 ## Run locally
 From the repository root, run `python3 -m http.server 4173` and open `http://127.0.0.1:4173/`.

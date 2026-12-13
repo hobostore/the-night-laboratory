@@ -1,4 +1,4 @@
-import {createGame,dispatch,names,storage,notesFromClerk} from './state.mjs';
+import {createGame,dispatch,names,storage,notesFromClerk} from './state.mjs?v=2';
 const $=s=>document.querySelector(s),key='night-laboratory-demo-v1';
 let s=createGame(),view='bench',which=null,review=0,ready=false,sceneCapture=null;
 let muted=true,weather=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,7 +36,21 @@ function send(a,v){const prev=s;s=dispatch(s,a,v);if(s===prev)return;
    }catch{}
  }
  persist();sound(s.sound);render();if(s.done&&!prev.done)show('ending');}
+function objective(){
+ const current=s.shift===1?'bell':'spoon';
+ if(s.done)return 'Both shifts complete';
+ if(!s.arrived[current])return '1. Open the crate';
+ if(!s.slots[current]){
+   if(view==='rack')return '3. Choose a storage spot';
+   return '2. Test the artefact and review your notes';
+ }
+ return '4. End shift when you’re ready';
+}
 function render(){
+ const drafts=s.pending??[];
+ $('#objective').textContent=objective();
+ $('#pending-count').textContent=drafts.length?drafts.length+' to review':'';
+ $('#pending-count').hidden=!drafts.length;
  $('#shift').textContent='Shift 0'+s.shift;$('#event').textContent=s.event;
  $('#context').textContent=s.done?'Shift report':s.shift===1?'Shift log':'Handover log';
  $('#sound').textContent=muted?'Sound off':'Sound on';$('#sound').setAttribute('aria-pressed',String(!muted));
@@ -52,7 +66,7 @@ function render(){
   if(items&&s.shift===2)actions+=items;
   if(s.arrived[sel]){
    if(view==='rack')actions+=Object.entries(storage).map(([k,v])=>button('store:'+k,v)).join('')+(placed?button('retrieve','Bring to bench'):'');
-   else actions+=button('inspect','Inspect','E')+button('ring',sel==='bell'?'Press bell':'Tap spoon')+button('cool','Ice test')+button('warm','Room air')+button('storage','Choose storage');
+   else actions+=button('inspect','Inspect','E')+button('ring',sel==='bell'?'Press bell':'Tap spoon')+button('cool','Cool on ice')+button('warm','Room air')+button('storage','Choose storage');
   }
  }
  if($('#actions').dataset.html!==actions){$('#actions').innerHTML=actions;$('#actions').dataset.html=actions;}
@@ -60,24 +74,28 @@ function render(){
 }
 const dialog=$('#panel');
 dialog.addEventListener('close',()=>{if(!dialog.open)which=null;});
-function show(type){which=type;panel();if(!dialog.open)dialog.showModal();}
+function show(type){which=type;if(type==='hi8')collectFrame();panel();if(!dialog.open)dialog.showModal();}
+function collectFrame(){s=dispatch(s,'reviewTape',review);persist();render();}
 function panel(){
  const body=$('#panel-body'), h=$('#panel-title'), k=$('#panel-kicker');
  if(which==='hi8'){
   h.textContent='Hi8 camcorder';k.textContent='Equipment • tape deck';
   review=Math.max(0,Math.min(review,s.tape.length-1));const f=s.tape[review];const ch=f?String(review+1).padStart(2,'0'):'00'; const frame=f?.image?.match(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)?'<img class="tape-frame" alt="Still from the recorded bench view" src="'+f.image+'">':'';
   body.innerHTML='<div class="buttonbar buttons-first">'+button('record',s.recording?'Stop recording':'Start recording')+'</div><div class="tape-screen"><small>'+ (s.recording?'● REC':'PLAYBACK')+' &nbsp; FRAME '+ch+' / '+String(s.tape.length).padStart(2,'0')+'</small>'+frame+'<output>'+escape(f?.text??'No tape recorded. Start recording, then work at the bench.')+'</output></div>'+
-   '<div class="buttonbar"><button data-do="rewind" '+(!f?'disabled':'')+'>Rewind</button><button data-do="prev" '+(review===0?'disabled':'')+'>Previous frame</button><button data-do="next" '+(review>=s.tape.length-1?'disabled':'')+'>Next frame</button><button data-do="hear" '+(!f?.sound?'disabled':'')+'>Play sound</button><button data-do="tapenote" '+(!f?'disabled':'')+'>Record observation</button></div>'+
-   '<p id="tape-feedback" class="panel-copy" aria-live="polite"></p><p class="panel-copy">This prototype preserves observed moments as tape frames, not continuous video. Ambient weather isn’t logged as evidence.</p>';
- }else if(which==='notebook'||which==='observe'){
-  h.textContent=which==='observe'?'Record observation':'Handover notebook';k.textContent='Your notes • not an automatic log';
+   '<div class="buttonbar"><button data-do="rewind" '+(!f?'disabled':'')+'>Rewind</button><button data-do="prev" '+(review===0?'disabled':'')+'>Previous frame</button><button data-do="next" '+(review>=s.tape.length-1?'disabled':'')+'>Next frame</button><button data-do="hear" '+(!f?.sound?'disabled':'')+'>Play sound</button>'+button('notebook','Review notes')+'</div>'+
+   '<p id="tape-feedback" class="panel-copy" aria-live="polite"></p><p class="panel-copy">Reviewing a recorded frame adds a draft observation. Keep it from the notebook if you want it to survive the shift.</p>';
+ }else if(which==='notebook'){
+  h.textContent='Handover notebook';k.textContent='Draft observations and kept notes';
   const old=notesFromClerk.slice(0,s.shift).map(x=>'<article class="scratch"><h3>'+escape(x.title)+'</h3><p>'+escape(x.text)+'</p></article>').join('');
-  const picks=s.notes.length?'<ol class="notes-list">'+s.notes.map(x=>'<li><small>Shift 0'+x.shift+'</small> '+escape(x.text)+'</li>').join('')+'</ol>':'<p class="panel-copy">No observations recorded yet.</p>';
-  body.innerHTML=(which==='observe'?'<label for="observation">What did you see, hear or feel?</label><textarea id="observation" class="field" maxlength="280" placeholder="Write only what you noticed."></textarea><div class="buttonbar">'+button('saveNote','Save to notebook')+'</div>':button('observe','Record observation'))+
-  '<p class="panel-copy">The notebook only keeps what you choose to record.</p>'+picks+'<h3>Notes the last clerk left</h3>'+old;
+  const picks=s.notes.length?'<ol class="notes-list">'+s.notes.map(x=>'<li><small>Shift 0'+x.shift+(x.source?' · '+escape(x.source):'')+'</small> '+escape(x.text)+'</li>').join('')+'</ol>':'<p class="panel-copy">No kept notes yet.</p>';
+  const drafts=(s.pending??[]).map((x,i)=>'<article class="draft"><small>'+escape(x.source)+'</small><p>'+escape(x.text)+'</p><button data-do="keep:'+i+'" aria-label="Keep observation '+(i+1)+'">Keep</button></article>').join('');
+  body.innerHTML='<p class="panel-copy">The notebook drafts what you observe during tests. Tap Keep on anything you want to carry forward. Unconfirmed observations go away when you end the shift.</p><h3>To review</h3>'+(drafts||'<p class="panel-copy">No drafts to review. Try a test at the bench.</p>')+'<h3>Kept notes</h3>'+picks+'<h3>Notes the last clerk left</h3>'+old;
+ }else if(which==='help'){
+  h.textContent='Your job tonight';k.textContent='Receivals • quick guide';
+  body.innerHTML='<ol class="guide"><li><strong>Open the crate.</strong> Read what the field report claims.</li><li><strong>Test the object.</strong> Inspect it, then try the bench controls. Compare what changes. The notebook drafts what you observe without explaining it.</li><li><strong>Choose storage.</strong> Use Ambient for ordinary conditions, Cold to keep something chilled, or Isolation if you’re not sure. Review and keep any notes you want to take with you.</li><li><strong>End the shift when ready.</strong> On the next shift you can reopen a case. Select the old object and move it, or bring it back to the bench.</li></ol><p class="panel-copy">The Hi8 is optional. Start recording before a test, then rewind to review it. The warehouse weather is atmosphere, not a clue.</p>';
  }else if(which==='end'||which==='ending'){
   h.textContent=which==='ending'?'End of the first playable':'Hand over the desk';k.textContent='Office of Residual Conditions';
-  body.innerHTML='<p class="panel-copy">'+escape(which==='ending'?s.event:s.shift===1?'Nothing closes the shift except you. File the new arrival first. If you’re unsure, isolation is always available.':'Before you sign off, both arrivals need a storage spot. You can still move either one.')+'</p><div class="buttonbar">'+(which==='ending'?button('reset','Start again'):button('doEnd',s.shift===1?'Start shift two':'File handover'))+'</div>';
+  body.innerHTML='<p class="panel-copy">'+escape(which==='ending'?s.event:s.shift===1?'Nothing closes the shift except you. File the new arrival first. If you’re unsure, isolation is always available.':'Before you sign off, both arrivals need a storage spot. You can still move either one.')+'</p>'+(which==='end'&&s.pending?.length?'<p class="panel-copy"><strong>'+s.pending.length+' unconfirmed '+(s.pending.length===1?'observation will':'observations will')+' be left behind.</strong></p>':'')+'<div class="buttonbar">'+(which==='ending'?button('reset','Start again'):((s.pending?.length?button('notebook','Review notes first'):'')+button('doEnd',s.shift===1?'Start shift two':'File handover')))+'</div>';
  }else if(which==='intercom'){
   h.textContent='The intercom';k.textContent='Dennis • dispatch';
   body.innerHTML='<article class="scratch"><p>'+escape(s.shift===1?'“Receiving? Evening. That bell came out of an old switchboard. The report says cold storage, but the report also says it’s a lamp.”':'“You got the spoon, then? Don’t lend it upstairs. And if there’s a second mug on the bench, just leave it.”')+'</p></article>';
@@ -94,14 +112,13 @@ function action(a){
   case 'store':send('place',arg);break;
   case 'select':send('select',arg);break;
   case 'inspect':case 'ring':case 'cool':case 'warm':case 'retrieve':send(k);break;
-  case 'notebook':case 'observe':case 'hi8':case 'intercom':show(k);break;
-  case 'record':send('record');if(s.recording){dialog.close();}else{review=s.tape.length-1;panel();}break;
-  case 'rewind':review=0;panel();break;
-  case 'prev':review--;panel();break;
-  case 'next':review++;panel();break;
+  case 'notebook':case 'help':case 'hi8':case 'intercom':show(k);break;
+  case 'record':send('record');if(s.recording){dialog.close();}else{review=s.tape.length-1;collectFrame();}break;
+  case 'rewind':review=0;collectFrame();break;
+  case 'prev':review=Math.max(0,review-1);collectFrame();break;
+  case 'next':review=Math.min(s.tape.length-1,review+1);collectFrame();break;
   case 'hear':{const f=s.tape[review];if(f?.sound){if(muted){muted=false;connect();rainLevel();}sound(f.sound);$('#tape-feedback').textContent='Playing recorded sound.';}break;}
-  case 'tapenote':send('noteTape',review);$('#tape-feedback').textContent='Saved to your notebook.';break;
-  case 'saveNote':{const v=$('#observation').value.trim();if(v){send('note',v);show('notebook');}else $('#observation').focus();break;}
+  case 'keep':send('keep',arg);panel();($('#panel-body [data-do^="keep:"]')??$('.close')).focus();break;
   case 'end':case 'ending':show(k);break;
   case 'doEnd':{const before=s.shift;dialog.close();send('end');if(s.shift!==before){choose('bench');}break;}
   case 'reset':if(confirm('Start a fresh shift? This replaces the saved prototype run.')){dialog.close();s=createGame();review=0;persist();choose('bench');}break;
@@ -110,7 +127,7 @@ function action(a){
 document.addEventListener('click',e=>{const a=e.target.closest('button');if(!a)return;if(a.dataset.view)choose(a.dataset.view);if(a.dataset.do)action(a.dataset.do);});
 document.addEventListener('keydown',e=>{if(e.repeat||dialog.open||e.ctrlKey||e.metaKey||e.altKey||/TEXTAREA|INPUT|BUTTON/.test(e.target.tagName))return;
  const id=s.shift===1?'bell':'spoon';
- const keys={e:!s.arrived[id]?'receive':'inspect',r:'observe',v:'hi8',n:'notebook',Enter:'end'};
+ const keys={e:!s.arrived[id]?'receive':'inspect',r:'notebook',v:'hi8',n:'notebook',Enter:'end'};
  if(keys[e.key]){e.preventDefault();action(keys[e.key]);}
  if(e.key==='1')choose('hatch');if(e.key==='2')choose('bench');if(e.key==='3')choose('rack');
 });
