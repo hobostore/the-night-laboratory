@@ -10,3 +10,6 @@ From the repository root, run `python3 -m http.server 4173` and open `http://127
 Run the rule tests with `node --test state.test.mjs`.
 
 The game has no backend or telemetry. Source and original game assets are provided under MIT. The concept-art background is generated for this project. Three.js r178 is vendored and retains its own MIT notice in LICENSE-Three.txt.
+
+## Visual pass 0.1.2
+Original procedural oak, tarnished brass, chipped enamel and wet concrete maps; two-dimensional weather stays cosmetic. The live 3D uses one cached desk-lamp shadow, a small room reflection cache, and instanced archive shelving. Artwork stays in the scene; controls, notes, and existing saves are unchanged.
