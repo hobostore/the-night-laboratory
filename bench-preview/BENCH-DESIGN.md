@@ -1,0 +1,2 @@
+# Reference-matched bench preview
+Use Hobo's supplied composition as an art target: sealed warm booth, dark blue aisle, centred tray and tangible notebook, bell, spoon and Hi8. Rebuild one Bench framing in real 3D, with detailed models and baked static lighting. Keep Three.js and the game's puzzle logic; explore Godot only if a measured renderer limitation blocks the art. Keep production and production saves untouched. Compare with the still at a matching aspect and preserve playable portrait controls. No flash in the preview.

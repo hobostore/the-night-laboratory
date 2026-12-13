@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131819"><title>The Night Laboratory</title><meta name="description" content="Take the overnight shift at the Office of Residual Conditions. A playable two-shift mystery."><link rel="stylesheet" href="./lab.css?v=bench1"></head>
+<body>
+<main id="game">
+<section id="viewport" aria-label="The laboratory">
+ <header><div class="brand"><small>OFFICE OF RESIDUAL CONDITIONS</small><h1>The Night Laboratory</h1></div><div class="stamp"><span id="shift">Shift 01</span><small>BENCH PREVIEW</small></div></header>
+ <div id="webgl-notice" hidden>This browser can’t show the live 3D room. You’re seeing a still from the new scene; the desk controls still work.</div>
+ <button type="button" id="art-view" data-do="art" aria-pressed="false" hidden>Stage props</button>
+ <div id="tape-flag" hidden aria-hidden="true">● REC</div>
+ <nav aria-label="Views" id="views"><button data-view="hatch">Receivals</button><button data-view="bench" aria-pressed="true">Bench</button><button data-view="rack">Storage</button></nav>
+</section>
+<section class="console" aria-label="Desk controls">
+ <div class="report"><div class="report-head"><span id="context">Shift log</span><button id="sound" data-do="sound" aria-pressed="false">Sound off</button><button id="weather" data-do="weather" aria-pressed="true">Weather</button></div><p id="objective" class="objective"></p><p id="event" aria-live="polite"></p></div>
+ <div class="operating"><div class="action-caption" id="location">Awaiting intake</div><div class="action-row" id="actions"></div></div>
+ <div class="utilities"><button data-do="hi8"><kbd>V</kbd> Hi8 tape <span id="rec-label"></span></button><button data-do="notebook"><kbd>N</kbd> Notebook <span id="pending-count" class="pending-count" hidden></span></button><button data-do="help">What do I do?</button><button data-do="end" id="end"><kbd>↵</kbd> End shift</button></div>
+</section>
+<dialog id="panel" aria-labelledby="panel-title"><div class="panel-top"><div><small id="panel-kicker"></small><h2 id="panel-title"></h2></div><button class="close" data-do="close" aria-label="Close panel">Close</button></div><div id="panel-body"></div></dialog>
+<noscript>This playable prototype requires JavaScript.</noscript>
+</main><script type="module" src="./app.js?v=bench1"></script></body></html>
